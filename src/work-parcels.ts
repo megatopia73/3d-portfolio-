@@ -18,7 +18,7 @@ import {
 export function warehouseMiniature() {
   const k = kit()
   const { metal, paint, plastic, luminous } = k
-  const base = chassis(k, 'FULFILLMENT', 'RS / 01')
+  chassis(k, 'FULFILLMENT', 'RS / 01')
   const rack = k.assembly(),
     line = k.assembly(),
     cargo = k.assembly()
@@ -187,7 +187,6 @@ export function warehouseMiniature() {
   const glow = k.assembly()
   glow.box([0, -0.18, 0], [1.02, 0.012, 0.04], 0xff8c6a, 0, luminous)
   return k.finish((time, enter, action) => {
-    base.position.y = -0.3 * (1 - enter)
     rack.root.scale.y = 0.05 + 0.95 * ease(0, 0.79, enter)
     rack.root.position.y = -1.24 * (1 - rack.root.scale.y)
     shelves.forEach((s, i) => {

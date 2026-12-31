@@ -9,9 +9,8 @@ const rad = T.MathUtils.degToRad
 const unpack = (p: number) => ease(0.486, 0.548, p) * (1 - ease(0.706, 0.766, p))
 const travel = (p: number) => 0.81 - 1.378 * ease(0.213, 0.511, p) + 0.568 * ease(0.711, 0.77, p)
 
-// Orbit the parcel rather than a fixed world point. Distances and offsets
-// are in the local space of the paper. Use the same camera spline for both
-// aspect ratios, moving the subject lower in portrait for the captions.
+// Orbit the moving parcel in the local space of the paper. Use the same
+// path for all aspect ratios, framing the subject lower under portrait captions.
 function lens() {
   const view = { position: new T.Vector3(), target: new T.Vector3(), fov: 42 }
   const right = new T.Vector3(),
@@ -22,7 +21,7 @@ function lens() {
     const intoAisle = ease(0.184, 0.298, p)
     const stock = ease(0.275, 0.469, p)
     const open = ease(0.443, 0.568, p)
-    const trace = ease(0.563, 0.728, p)
+    const trace = ease(0.547, 0.744, p)
     const rise = ease(0.714, 0.79, p)
     const paper = ease(0.742, 0.833, p)
     let angle = 7 + early * 30 + intoAisle * 33 + stock * 6
@@ -34,8 +33,11 @@ function lens() {
       clear * 11 -
       ease(0.25, 0.328, p) * (8 - 4 * portrait) -
       stock * (10 - 5 * portrait)
-    heading = mix(heading, -28 + trace * 13, open) * (1 - rise)
-    const tilt = rad(Math.max(0.001, angle)),
+    // Let the camera swing past the parcel as the shelving opens, then
+    // sweep back along the service layers as the pulse travels through.
+    const orbit = ease(0.428, 0.524, p) * (1 - ease(0.524, 0.644, p))
+    heading = (mix(heading, -28 + trace * 13, open) - 4 * orbit) * (1 - rise)
+    const tilt = rad(angle + 0.001 * rise),
       yaw = rad(heading)
     view.fov = 42 + early * 4 - intoAisle * 3 - stock * 2 + open * 2 + 7 * portrait
     let distance = 4.28 - 2.22 * early - 1.531 * intoAisle - 0.033 * stock
@@ -53,11 +55,14 @@ function lens() {
     const subjectZ = (0.106 * (1 - intoAisle) + travel(p) * intoAisle) * (1 - rise)
     const side = mix(0.026, 0.133, ease(0.157, 0.315, p))
     const frameWidth = distance * tangent * 2 * aspect
-    const offX = mix(
-      Math.min(frameWidth * side, 0.115 + 0.132 * open) * (1 - portrait),
-      frameWidth * (0.053 - 0.035 * portrait),
-      rise,
-    )
+    // Round the join between framing in screen space and the available
+    // aisle clearance. A hard minimum changes lateral velocity abruptly.
+    const shift = frameWidth * side
+    const limit = 0.115 + 0.132 * open
+    const blend = 0.024
+    const overlap = Math.max(0, 1 - Math.abs(shift - limit) / blend)
+    const offset = Math.min(shift, limit) - 0.25 * blend * overlap * overlap
+    const offX = mix(offset * (1 - portrait), frameWidth * (0.053 - 0.035 * portrait), rise)
     const offY = distance * tangent * 2 * (-0.006 + portrait * 0.101 - open * 0.009) * (1 - rise)
     view.position.set(Math.sin(tilt) * Math.sin(yaw), Math.cos(tilt), Math.sin(tilt) * Math.cos(yaw))
     right.set(Math.cos(yaw), 0, -Math.sin(yaw))
@@ -66,10 +71,11 @@ function lens() {
     view.position.y += subjectY
     view.position.z += subjectZ
     view.target.set(0, subjectY, subjectZ).addScaledVector(right, -offX).addScaledVector(up, offY)
-    // Looking vertically down needs a slight +z epsilon to keep a stable
-    // horizon. Pan the entire camera left as the table enters the page.
-    view.position.x -= offX * rise
-    view.position.z -= offY * rise
+    // Transfer the framing offset to the whole rig before looking straight
+    // down. The remaining lateral aim decays faster than the tilt, keeping
+    // the horizon stable as the grid lines up with the printed report.
+    const pan = rise * (2 - rise)
+    view.position.addScaledVector(right, -offX * pan).addScaledVector(up, offY * pan)
 
     return view
   }

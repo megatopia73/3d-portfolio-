@@ -6,7 +6,7 @@ import { kit, text, chassis, black, coal, shell, steel, red, ivory, link } from 
 export function dataMiniature() {
   const k = kit()
   const { metal, paint, luminous } = k
-  const base = chassis(k, 'DATA ARRAY', 'RS / 02')
+  chassis(k, 'DATA ARRAY', 'RS / 02')
   const dock = k.assembly()
   const { box, cyl, cord, stamp } = dock
   const duct = k.label(512, 96, (c) => {
@@ -121,7 +121,7 @@ export function dataMiniature() {
     return tower.root
   })
   return k.finish((time, enter, action) => {
-    base.position.y = dock.root.position.y = -0.31 * (1 - enter)
+    dock.root.position.y = -0.31 * (1 - enter)
     const carried = ease(0, 0.238, action) * (1 - ease(0.778, 1, action))
     const forward = ease(0.15, 0.83, action)
     const slide = ease(0.202, 0.745, action)

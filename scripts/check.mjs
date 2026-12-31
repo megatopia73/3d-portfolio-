@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 
@@ -37,54 +37,17 @@ async function seek(page, p) {
   await page.waitForTimeout(760)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
 }
-async function testLinks(page) {
-  await page.locator('.skip').click()
-  await page.waitForFunction(
-    () =>
-      Math.abs(
-        document.querySelector('#work').getBoundingClientRect().top -
-          document.querySelector('header').offsetHeight,
-      ) < 2,
-  )
-  for (const button of await page.locator('.work-figure').all()) {
-    await button.click()
-    assert.equal(await button.getAttribute('aria-pressed'), 'true')
-  }
-  await page.locator('header [href="#about"]').click()
-  await page.waitForFunction(
-    () =>
-      Math.abs(
-        document.querySelector('#about').getBoundingClientRect().top -
-          document.querySelector('header').offsetHeight,
-      ) < 2,
-  )
-  await page.locator('header [href="#contact"]').click()
-  await page.waitForFunction(
-    () => document.querySelector('.contact-copy').getBoundingClientRect().bottom < innerHeight,
-  )
-  assert.equal(await page.locator('.contact-address').getAttribute('href'), 'mailto:rs21946@gmail.com')
-  await page.locator('.contact-copy').click()
-  assert.equal(await page.evaluate(() => window.testCopy), 'rs21946@gmail.com')
-  await page.getByText('Copied!').waitFor()
-  await page.locator('.identity').click()
-  await page.waitForFunction(() => scrollY === 0)
-  await frame(page, 'intro')
-}
-try {
-  const page = await open()
-  await page.goto(url)
-  await page.waitForSelector('.rendered canvas')
-  await page.waitForTimeout(1400)
-  await page.mouse.move(860, 444)
-  await snap(page, 'intro')
-  const pacing = await page.evaluate(async () => {
+async function pacing(page, gallery = false) {
+  return page.evaluate(async (gallery) => {
     const stamps = []
-    const max = document.querySelector('.reel').offsetHeight - innerHeight
+    const end = document.querySelector('.reel').offsetHeight - innerHeight
+    const lower = gallery ? end : 0
+    const upper = gallery ? document.documentElement.scrollHeight - innerHeight : end
     const tick = () => new Promise((resolve) => requestAnimationFrame(resolve))
     const start = await tick()
     let now = start
     while (now - start < 6000) {
-      scrollTo(0, max * ((now - start) / 6000))
+      scrollTo(0, lower + (upper - lower) * ((now - start) / 6000))
       const next = await tick()
       stamps.push(next - now)
       now = next
@@ -96,8 +59,155 @@ try {
       maxMs: Math.round(sorted.at(-1)),
       canvasWidth: document.querySelector('canvas').width,
     }
-  })
-  console.log('Six-second desktop scroll', pacing)
+  }, gallery)
+}
+async function rotate(page, room) {
+  const button = page.locator('#' + room + ' .orbit')
+  const reset = page.locator('#' + room + ' .reset-angle')
+  await button.press('ArrowLeft')
+  await reset.waitFor()
+  await button.press('Home')
+  await reset.waitFor({ state: 'hidden' })
+  const box = await button.boundingBox()
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + box.width * 0.24, y + box.height * 0.08, { steps: 8 })
+  await page.mouse.up()
+  await reset.click()
+  await reset.waitFor({ state: 'hidden' })
+}
+async function testLinks(page, label) {
+  const live = label !== 'still'
+  const desktop = label === 'desktop'
+  await page.locator('.skip').click()
+  await page.waitForFunction(
+    () =>
+      Math.abs(
+        document.querySelector('#work').getBoundingClientRect().top -
+          document.querySelector('header').offsetHeight,
+      ) < 2,
+  )
+  const buttons = page.locator(desktop ? '.choose-job' : '.job-tabs button')
+  const action = page.locator('.work-action')
+  assert.equal(await buttons.count(), 3)
+  if (live) {
+    await rotate(page, 'work')
+    for (const id of [1, 2, 0]) {
+      await page.evaluate((index) => {
+        const work = document.querySelector('#work')
+        const pin = document.querySelector('.work-travel').offsetHeight
+        const y =
+          scrollY + work.getBoundingClientRect().top - document.querySelector('header').offsetHeight
+        scrollTo(0, y + pin * index * 0.46)
+      }, id)
+      await page.waitForFunction(
+        ({ id, desktop }) =>
+          document
+            .querySelectorAll(desktop ? '.choose-job' : '.job-tabs button')
+            [id].getAttribute('aria-pressed') === 'true',
+        { id, desktop },
+      )
+    }
+  }
+  for (const [index, button] of (await buttons.all()).entries()) {
+    await button.click()
+    assert.equal(await button.getAttribute('aria-pressed'), 'true')
+    assert.equal(await action.getAttribute('aria-pressed'), 'false')
+    await action.click()
+    assert.equal(await action.getAttribute('aria-pressed'), 'true')
+    await page.waitForTimeout(live ? 920 : 150)
+    await snap(page, label + '-work-' + index)
+    await action.click()
+  }
+  if (desktop) {
+    // Toggle while pinned at the third role and check continuity in both directions.
+    await page.evaluate(() => scrollBy(0, document.querySelector('.work-travel').offsetHeight * 0.94))
+    await page.waitForTimeout(200)
+    for (const mode of ['stills', 'film']) {
+      await page.locator('.motion').click()
+      await page.waitForSelector('html[data-mode=' + mode + '][data-room=work]')
+      if (mode === 'film') await page.waitForSelector('.using-stage canvas')
+      await page.waitForTimeout(280)
+      assert.equal(await buttons.last().getAttribute('aria-pressed'), 'true')
+      assert.ok(
+        await page.evaluate(
+          () =>
+            Math.abs(
+              document.querySelector('.work-spread').getBoundingClientRect().top -
+                document.querySelector('header').offsetHeight,
+            ) < 2,
+        ),
+      )
+    }
+  }
+  await page.locator('header [href="#about"]').click()
+  await page.waitForFunction(
+    () => Math.abs(document.querySelector('#about').getBoundingClientRect().top) < 2,
+  )
+  await page.waitForSelector('html.in-about')
+  const layers = page.locator('.about-skills button')
+  if (live) await rotate(page, 'about')
+  await page.locator('.layer-action').click()
+  assert.equal(await layers.nth(1).getAttribute('aria-pressed'), 'true')
+  await layers.nth(2).click()
+  assert.equal(await layers.nth(2).getAttribute('aria-pressed'), 'true')
+  await page.waitForTimeout(700)
+  await snap(page, label + '-layer')
+  await page.locator('#about .orbit').press('Enter')
+  assert.equal(await layers.first().getAttribute('aria-pressed'), 'true')
+  await page.locator('header [href="#contact"]').click()
+  await page.waitForFunction(
+    () => Math.abs(document.querySelector('#contact').getBoundingClientRect().top) < 2,
+  )
+  if (live) await rotate(page, 'contact')
+  assert.equal(await page.locator('.contact-address').getAttribute('href'), 'mailto:rs21946@gmail.com')
+  await page.locator('.contact-copy').click()
+  assert.equal(await page.evaluate(() => window.testCopy), 'rs21946@gmail.com')
+  await page.getByText('Copied!').waitFor()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.save-card').click(),
+  ])
+  assert.equal(download.suggestedFilename(), 'Rohit-Sharma.vcf')
+  const contents = await readFile(await download.path(), 'utf8')
+  assert.ok(
+    contents.includes('FN:Rohit Sharma') && contents.includes('EMAIL;TYPE=INTERNET:rs21946@gmail.com'),
+  )
+  assert.ok(!contents.includes('TEL'))
+  const printer = page.locator('.print-action')
+  if (live) {
+    await page.waitForSelector('.print-action:disabled')
+    await page.waitForTimeout(1050)
+    await snap(page, label + '-feed')
+    await page.waitForSelector('.print-action:enabled')
+    await printer.click()
+    await page.waitForSelector('.print-action:disabled')
+    await page.waitForSelector('.print-action:enabled')
+  } else {
+    await printer.tap()
+    assert.equal(
+      await page.locator('#contact .model-poster').getAttribute('src'),
+      '/stills/contact-feed.webp',
+    )
+    await printer.tap()
+  }
+  await snap(page, label + '-ticket')
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+  await page.locator('.identity').click()
+  await page.waitForFunction(() => scrollY === 0)
+  await frame(page, 'intro')
+}
+try {
+  const page = await open()
+  await page.goto(url)
+  await page.waitForSelector('.using-stage canvas')
+  await page.waitForTimeout(1400)
+  await page.mouse.move(860, 444)
+  await snap(page, 'intro')
+  console.log('Six-second desktop film scroll', await pacing(page))
+  console.log('Six-second desktop gallery scroll', await pacing(page, true))
   await seek(page, 0)
   await page.locator('.start').focus()
   await page.keyboard.press('Enter')
@@ -127,10 +237,10 @@ try {
   await frame(page, 'trace')
   await page.waitForTimeout(700)
   await page.locator('.motion').click()
-  await page.waitForSelector('.rendered canvas')
+  await page.waitForSelector('.using-stage canvas')
   await frame(page, 'trace')
-  await testLinks(page)
-  console.log('Motion toggle, work, about, copy and return passed')
+  await testLinks(page, 'desktop')
+  console.log('Desktop scroll, drag, keyboard, motion, layers, replay, copy and vCard passed')
   await page.setViewportSize({ width: 390, height: 844 })
   for (const [name, p] of Object.entries({
     intro: 0,
@@ -145,6 +255,8 @@ try {
     await seek(page, p)
     await snap(page, 'mobile-' + name)
   }
+  await testLinks(page, 'mobile')
+  console.log('Mobile viewport, job tabs and all interactions passed')
   await page.close()
   const reduced = await open({
     reducedMotion: 'reduce',
@@ -161,7 +273,7 @@ try {
     await reduced.waitForTimeout(200)
     await snap(reduced, 'still-' + name)
   }
-  await testLinks(reduced)
+  await testLinks(reduced, 'still')
   await reduced.close()
   console.log('Reduced motion and mobile tap navigation passed')
   const fallback = await open()

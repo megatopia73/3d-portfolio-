@@ -1,0 +1,106 @@
+/* The extra space belongs to the camera move. Without motion the document
+   is a normal stack of spreads, with the printable illustrations in place. */
+html[data-mode='film'] .editorial {
+  --distance: 62svh;
+  padding-top: var(--distance);
+}
+html[data-mode='film'] :is(#about, #contact) {
+  margin-top: var(--distance);
+}
+@media (max-width: 800px), (max-height: 520px) {
+  html[data-mode='film'] .editorial {
+    --distance: 40svh;
+  }
+}
+
+.using-stage .editorial :is(section, footer)::before,
+.using-stage .editorial :is(section, footer)::after,
+.using-stage .about-spread::before {
+  display: none;
+}
+.using-stage .world::before,
+.using-stage .world::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.using-stage .world::before {
+  background:
+    radial-gradient(ellipse 48% 68% at 26% 51%, #343231 0, #21201f 34%, transparent 86%), #111110;
+  opacity: var(--midnight, 0);
+}
+.using-stage .world::after {
+  background: radial-gradient(ellipse at center, transparent 35%, rgb(23 11 7 /0.6) 110%);
+  opacity: var(--rush, 0);
+}
+.using-stage .world > div {
+  position: relative;
+}
+.using-stage .film {
+  opacity: var(--departure, 1);
+}
+.using-stage .editorial .spread {
+  opacity: var(--reveal, 1);
+}
+.using-stage [data-away] {
+  pointer-events: none;
+}
+html[data-mode='film']
+  .spread
+  :is(
+    h2,
+    .about-intro p,
+    .work-row,
+    .machine-actions,
+    .contact-buttons,
+    .contact-address,
+    .contact-lead p,
+    .about-skills button
+  ) {
+  --offset: calc(1 - var(--reveal, 1) - 2 * var(--depart, 0));
+}
+:root.flying .masthead {
+  --sky: color-mix(in srgb, #111110 calc(var(--midnight) * 100%), var(--paper));
+  background: linear-gradient(
+    to bottom,
+    var(--sky),
+    color-mix(in srgb, var(--sky) 94%, transparent) 51%,
+    transparent
+  );
+  box-shadow: none;
+  transition: none;
+}
+/* Move type independently from its DOM measuring box. As the lens docks,
+   its subject and the live headings share the same resting coordinates. */
+.using-stage
+  :is(
+    #work-title,
+    .positions,
+    .about-intro,
+    .about-education,
+    .about-skills,
+    .contact-lead,
+    .contact-end,
+    .machine-actions,
+    .orbit
+  ) {
+  translate: 0 var(--track, 0px);
+}
+@media (max-width: 900px), (max-aspect-ratio: 11/10) {
+  .using-stage .about-skills button:nth-child(n) {
+    --lift: 0px;
+  }
+  .using-stage
+    :is(
+      #work-title,
+      .contact-lead h2,
+      .about-intro h2,
+      .about-intro p,
+      .contact-lead p,
+      .contact-buttons,
+      .contact-address
+    ) {
+    --lift: -38px;
+  }
+}

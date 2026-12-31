@@ -87,7 +87,7 @@ function circuit(c: Ink) {
 export function applicationMiniature() {
   const k = kit()
   const { metal, paint, luminous } = k
-  const base = chassis(k, 'APPLICATION', 'RS / 03')
+  chassis(k, 'APPLICATION', 'RS / 03')
   const data = k.assembly(),
     api = k.assembly(),
     screen = k.assembly(),
@@ -176,7 +176,7 @@ export function applicationMiniature() {
   return k.finish((time, enter, action) => {
     const load = ease(0.09, 0.791, enter)
     const lift = ease(0.222, 1, enter)
-    base.position.y = data.root.position.y = -0.25 * (1 - enter)
+    data.root.position.y = -0.25 * (1 - enter)
     const air = Math.sin(time * 1.28) * 0.024
     api.root.position.y = -0.552 + load * (0.201 + 0.477 * action + air)
     guides.root.position.y = -0.692

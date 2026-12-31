@@ -12,9 +12,10 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { chapters, chapterOf, ease, type Playhead } from './story'
 import Editorial from './Editorial'
-import {galleryControls} from './gallery'
+import { galleryControls, rooms } from './gallery'
 import './film.css'
 import './posters.css'
+import './journey.css'
 
 gsap.registerPlugin(ScrollTrigger)
 const Stage = lazy(() => import('./Stage'))
@@ -238,14 +239,31 @@ export default function App() {
     const changed = initialized.current && page.dataset.mode !== (live ? 'film' : 'stills')
     const oldEnd = el.offsetHeight - film.offsetHeight
     const oldY = scrollY
+    // Disabling motion halfway through a crossing goes to the closer stop.
+    // Preserve the reading position if the user is already inside a spread.
+    const between = changed && !live && !Number.isInteger(controls.route)
+    const room = between ? rooms[Math.round(controls.route) - 1] : page.dataset.room
+    const anchor = room ? document.getElementById(room) : null
+    // Keep the selected job at the same place when the sticky travel is removed.
+    const oldPosition = room === 'work' ? anchor?.querySelector('.spread') : anchor
+    const landing = room === 'work' ? document.querySelector('header')!.offsetHeight : 0
+    const offset = between ? landing : Math.min(landing, oldPosition?.getBoundingClientRect().top ?? 0)
     const oldChapter = playhead.current < 0.061 ? -1 : chapterOf(playhead.current)
     page.dataset.motion = motion ? 'on' : 'off'
     page.dataset.mode = live ? 'film' : 'stills'
     if (changed) {
       const newEnd = el.offsetHeight - film.offsetHeight
       const progress = oldChapter < 0 ? 0 : live ? chapters[oldChapter].at : (oldChapter + 1) / 4
+      const pin =
+        room === 'work'
+          ? (anchor!.querySelector<HTMLElement>('.work-travel')!.offsetHeight * controls.job) / 2
+          : 0
       window.scrollTo({
-        top: oldY > oldEnd ? newEnd + oldY - oldEnd : newEnd * progress,
+        top: anchor
+          ? anchor.getBoundingClientRect().top + scrollY - offset + pin
+          : oldY > oldEnd
+            ? newEnd
+            : newEnd * progress,
         behavior: 'instant',
       })
     }
@@ -332,7 +350,7 @@ export default function App() {
             ? 0
             : document.getElementById(name)!.getBoundingClientRect().top +
               scrollY -
-              document.querySelector('header')!.offsetHeight
+              (name === 'work' ? document.querySelector('header')!.offsetHeight : 0)
       window.scrollTo({ top: dest, behavior: motion && !immediate ? 'smooth' : 'instant' })
       return true
     }
@@ -351,6 +369,17 @@ export default function App() {
         }
       }
     }
+    const focusSection = (event: FocusEvent) => {
+      const control = event.target
+      if (
+        !live ||
+        !(control instanceof HTMLElement) ||
+        !control.matches('button:focus-visible, a:focus-visible')
+      )
+        return
+      const section = control.closest<HTMLElement>('[data-away]')
+      if (section) goTo('#' + section.id, true)
+    }
     const hashChanged = () => goTo(location.hash, true)
     const resize = () => {
       trigger.refresh()
@@ -361,35 +390,38 @@ export default function App() {
     scroll()
     if (location.hash && !initialized.current) hashChanged()
     initialized.current = true
+    document.addEventListener('focusin', focusSection)
     document.addEventListener('click', link)
     window.addEventListener('hashchange', hashChanged)
     window.addEventListener('scroll', scroll, { passive: true })
     window.addEventListener('resize', resize)
     return () => {
       trigger.kill()
+      document.removeEventListener('focusin', focusSection)
       document.removeEventListener('click', link)
       window.removeEventListener('hashchange', hashChanged)
       window.removeEventListener('scroll', scroll)
       window.removeEventListener('resize', resize)
     }
-  }, [live, motion, playhead, ready])
+  }, [live, motion, playhead, ready, controls])
   const scene = chapters[active]
   return (
     <>
       <Header motion={motion} toggle={toggle} />
-      <main id="home" className={live&&ready?"using-stage":""}>
+      <main id="home" className={live && ready ? 'using-stage' : ''}>
         <div className="world" aria-hidden="true">
-              {live && (
-                <RenderGuard onError={() => setGpu(false)}>
-                  <Suspense fallback={null}>
-                    <Stage
-                      playhead={playhead} controls={controls}
-                      onReady={() => setReady(true)}
-                      onFail={() => setGpu(false)}
-                    />
-                  </Suspense>
-                </RenderGuard>
-              )}
+          {live && (
+            <RenderGuard onError={() => setGpu(false)}>
+              <Suspense fallback={null}>
+                <Stage
+                  playhead={playhead}
+                  controls={controls}
+                  onReady={() => setReady(true)}
+                  onFail={() => setGpu(false)}
+                />
+              </Suspense>
+            </RenderGuard>
+          )}
         </div>
         <section ref={reel} className="reel" aria-label="Behind the scan">
           <div className="film" ref={stage}>
@@ -416,7 +448,7 @@ export default function App() {
             <ChapterNav active={active} />
           </div>
         </section>
-        <Editorial controls={controls} live={live}/>
+        <Editorial controls={controls} live={live} />
       </main>
     </>
   )

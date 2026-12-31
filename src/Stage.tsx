@@ -3,17 +3,31 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as T from 'three'
 import { createReceipt } from './receipt'
 import { createWarehouse } from './warehouse'
-import type {Controls} from './gallery'
+import type { Controls } from './gallery'
+import { createStudio } from './studio'
+import { createJourney } from './journey'
 import { ease, type Playhead } from './story'
 
-type Props = { controls:Controls; playhead: Playhead; onReady: () => void; onFail: () => void }
+type Props = { controls: Controls; playhead: Playhead; onReady: () => void; onFail: () => void }
 const mix = T.MathUtils.lerp
 const scaleLimit = () => Math.min(devicePixelRatio, window.innerWidth < 800 ? 2 : 1.65)
 
-function FilmScene({ controls,playhead, onReady, onFail }: Props) {
+function FilmScene({ controls, playhead, onReady, onFail }: Props) {
   const receipt = useMemo(createReceipt, [])
   const interior = useMemo(createWarehouse, [])
   const { size, setDpr, gl, scene, camera } = useThree()
+  const studio = useRef<ReturnType<typeof createStudio> | null>(null)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      studio.current = createStudio(gl, controls)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      studio.current?.dispose()
+      studio.current = null
+    }
+  }, [gl, controls])
+  const flight = useMemo(() => createJourney(controls), [controls])
   const pointer = useRef(new T.Vector2())
   const cameraRig = useMemo(
     () => ({
@@ -52,7 +66,7 @@ function FilmScene({ controls,playhead, onReady, onFail }: Props) {
     return () => cancelAnimationFrame(frame)
   }, [gl, scene, camera, interior, receipt])
   useFrame(({ pointer: cursor }, dt) => {
-    if (document.hidden || !playhead.active) return
+    if (document.hidden) return
     const state = runtime.current
     const view = camera as T.PerspectiveCamera
     const a = size.width / size.height
@@ -122,18 +136,23 @@ function FilmScene({ controls,playhead, onReady, onFail }: Props) {
     view.fov = mix(hero.fov, shot.fov, insideBlend)
     view.position.lerpVectors(hero.position, inside.position, insideBlend)
     view.quaternion.slerpQuaternions(hero.quaternion, inside.quaternion, insideBlend)
-    const exit=controls.exit
-    if (exit>0) {
-      view.rotateZ(exit*-.23)
-      view.translateZ(ease(0,1,exit)*7)
-      view.setViewOffset(size.width,size.height,0,exit*size.height,size.width,size.height)
-    } else if(view.view?.enabled) view.clearViewOffset()
-    view.updateProjectionMatrix()
+    flight.update(size.width, size.height, step)
+    if (flight.position > 0 && flight.position < 0.55) {
+      flight.project(view, 0, dist / 11.2)
+    } else {
+      view.far = 240
+      if (view.view?.enabled) view.clearViewOffset()
+      view.updateProjectionMatrix()
+    }
     receipt.group.visible = p < 0.209 || p > 0.77
-    if (receipt.group.visible) receipt.update(p, time, x, y)
-    interior.update(p, time, a, state.quality < 0.72)
-    gl.render(scene, view)
-    if (!state.started) {
+    if (Number.isInteger(flight.position)) studio.current?.warm()
+    if (flight.position < 0.55) {
+      if (receipt.group.visible) receipt.update(p, time, x, y)
+      interior.update(p, time, a, state.quality < 0.72)
+      gl.render(scene, view)
+    } else gl.clear()
+    studio.current?.render(flight, step, time)
+    if (!state.started && (controls.route === 0 || studio.current)) {
       state.started = true
       onReady()
     }

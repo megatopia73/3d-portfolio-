@@ -26,7 +26,7 @@ try {
       }
     })
     await page.goto('http://127.0.0.1:5173/')
-    await page.waitForSelector('.rendered canvas')
+    await page.waitForSelector('.using-stage canvas')
     await page.waitForTimeout(1350)
     for (const key of ['intro', 'scan', 'stock', 'trace', 'report']) {
       if (key !== 'intro') {

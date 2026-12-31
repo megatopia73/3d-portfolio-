@@ -6,17 +6,31 @@ A scroll-controlled portfolio built with React, TypeScript, Three.js, React Thre
 
 Use Node.js 22.12+ and npm. Run `npm ci` for a fresh checkout, then `npm run dev`. Open the loopback URL printed by Vite. Scroll through the film, jump to a chapter with the bottom navigation, or choose Work, About or Contact in the header.
 
+## Interact with the models
+
+Drag a model to rotate it. With the model focused, use the left and right arrows to turn it, Home to reset the angle and Enter to run its action. On touch screens, horizontal swipes rotate the model and vertical swipes scroll the page.
+
+- In Work, scroll or select an employer. Dispatch the parcel, sort the data columns or open the application layers. Each action can be reversed.
+- In About, select Interface, Services or Data to bring the corresponding board forward. Next layer cycles through the three boards.
+- In Contact, tap the printer to tear off the current ticket and print another one. Save contact downloads a vCard with Rohit’s name and email. It does not send a message or access the address book.
+
 ## Edit
 
 | File | What it controls |
 | --- | --- |
 | `src/profile.ts` | Jobs, technical skills and contact email |
 | `src/App.tsx` | Hero, navigation, motion preferences and scroll controls |
-| `src/Editorial.tsx` | Work illustrations, bio, education and contact |
+| `src/Editorial.tsx` | Job controls, bio, education, email actions and vCard |
 | `src/story.ts` | Chapter names, captions and landing positions |
 | `src/Stage.tsx` | Camera blending, adaptive resolution and render loop |
 | `src/receipt.ts` | Paper mesh, printing, rollers and scanner light |
 | `src/warehouse*.ts` | Indexed bars, racks, parcels, cutaway layers and report |
+| `src/gallery.ts`, `src/studio.ts` | Scroll measurements, model lighting, camera poses and transitions |
+| `src/journey.ts`, `src/journey.css` | Camera path, lens, framing, scroll distances and text timing between scenes |
+| `src/transfer.ts`, `src/transfer-paper.ts` | Scanner gates, circuit track, paper and rollers along the camera path |
+| `src/work-*.ts` | Work mechanisms, controls for each assembly and chassis |
+| `src/about-model.ts`, `src/about-ink.ts` | Circuit boards, illuminated connections and labels |
+| `src/contact-model.ts` | Printer mechanism, paper, perforation and ink |
 | `src/style.css`, `film.css`, `editorial.css`, `posters.css` | Typography, responsive layout and still frames |
 
 The artwork, shaders, ink and geometry are generated locally. Fonts are bundled. The motion setting is saved in this browser and starts from the system preference. A missing WebGL 2 context or disabled motion switches to stills from the same scene.
@@ -25,5 +39,7 @@ The artwork, shaders, ink and geometry are generated locally. Fonts are bundled.
 
 - `npm run build` runs TypeScript checks and builds the static site in `dist/`.
 - `npm run preview` serves the latest build locally.
-- `npm test` builds, launches a temporary local preview and runs Playwright against an installed Google Chrome. It captures desktop and phone layouts in `test-results/`, checks navigation, reverse scrolling, keyboard actions, the email link, reduced motion and fallback behavior. Clipboard writes are intercepted so the test leaves the system clipboard alone. Frame timing samples measure animation callbacks in the test browser.
-- `npm run stills` exports desktop and mobile WebP frames into `public/stills/` after visual changes. Leave the development server running at http://127.0.0.1:5173/ while exporting. Rebuild afterward.
+- `npm test` builds, launches a temporary local preview and runs Playwright against an installed Google Chrome. It captures desktop and phone layouts in `test-results/` and checks navigation, reverse scrolling, dragging, keyboard controls, model actions, the vCard, the email link, reduced motion and WebGL fallback. Clipboard writes are intercepted to leave the system clipboard alone. Frame timing samples measure browser animation callbacks during two six-second scrolls.
+- With the dev server at http://127.0.0.1:5173/, run `npm run layout` for responsive screenshots, overflow checks, direct links and touch emulation.
+- Run `npm run journey` against that same dev server to capture the camera moves in both directions and check motion changes during a crossing.
+- After changing a model, use `npm run exhibits` to export transparent WebP images for every action state. Use `npm run stills` to update the film images. Both commands read the running dev server and save to `public/stills/`. Rebuild afterward.

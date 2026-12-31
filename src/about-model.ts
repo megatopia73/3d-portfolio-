@@ -83,11 +83,11 @@ const flatVertex = /*glsl*/ `
 // model a very thin luminous strip and its broader spill onto the casing.
 function scanner(t: { value: number }, active: { value: number }) {
   const mat = new T.ShaderMaterial({
-    uniforms: { t, active },
+    uniforms: { t, strength: active },
     vertexShader: flatVertex,
     fragmentShader: /*glsl*/ `
       varying vec2 vUv;
-      uniform float t,active;
+      uniform float t,strength;
       void main(){
         float x=vUv.x;
         float d=abs(vUv.y-.5);
@@ -97,7 +97,7 @@ function scanner(t: { value: number }, active: { value: number }) {
         float hot=exp(-abs(x-(f*1.32-.16))*22.);
         vec3 color=vec3(1.,.074,.007)+hot*vec3(.0,.33,.18);
         float light=glow*.49+exp(-d*46.)+.57*hot*exp(-d*12.);
-        gl_FragColor=vec4(color,edge*light*(.025+.975*active));
+        gl_FragColor=vec4(color,edge*light*(.025+.975*strength));
       }
     `,
     transparent: true,

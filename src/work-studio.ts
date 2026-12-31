@@ -54,6 +54,8 @@ const physical = (roughness: number, metalness: number) =>
 
 export function kit() {
   const group = new T.Group()
+  const payload = new T.Group()
+  group.add(payload)
   const paint = physical(0.36, 0.23)
   const metal = physical(0.285, 0.78)
   const plastic = physical(0.55, 0.03)
@@ -73,7 +75,7 @@ export function kit() {
   }
   function assembly() {
     const root = new T.Group()
-    group.add(root)
+    payload.add(root)
     const batchesHere = new Map<T.Material, T.BufferGeometry[]>()
     batches.set(root, batchesHere)
     function put(g: T.BufferGeometry, at: Vec, mat: T.Material, color: number, rotate?: Vec) {
@@ -140,6 +142,7 @@ export function kit() {
     batches.clear()
     return {
       group,
+      payload,
       update,
       dispose() {
         group.traverse((item) => {
@@ -159,6 +162,7 @@ export type Parts = ReturnType<Kit['assembly']>
 // A continuous machined lip, casting seam and countersunk fasteners.
 export function chassis(k: Kit, title: string, serial: string) {
   const base = k.assembly()
+  k.group.add(base.root)
   const { box, cyl, stamp } = base
   const { metal, paint, luminous } = k
   for (const x of [-1.77, 1.77])

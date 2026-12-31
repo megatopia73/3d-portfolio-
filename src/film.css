@@ -13,20 +13,22 @@
   height: 100svh;
   overflow: hidden;
 }
-main {isolation:isolate}
+main {
+  isolation: isolate;
+}
 .world {
-  position:fixed;
-  inset:0;
-  height:100svh;
-  z-index:-1;
-  pointer-events:none;
+  position: fixed;
+  inset: 0;
+  height: 100svh;
+  z-index: -1;
+  pointer-events: none;
 }
 main::before {
-  content:"";
-  position:fixed;
-  inset:0;
+  content: '';
+  position: fixed;
+  inset: 0;
   background: radial-gradient(ellipse 62% 90% at 76% 47%, #d9d7d1, transparent 77%), var(--paper);
-  z-index:-4;
+  z-index: -4;
 }
 .graphics,
 .poster,
@@ -295,7 +297,7 @@ main::before {
   .film {
     --rail: 74px;
   }
-  main::before{
+  main::before {
     background: radial-gradient(ellipse 90% 55% at 60% 72%, #d8d5cd, transparent 78%), var(--paper);
   }
   .intro {
