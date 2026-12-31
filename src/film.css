@@ -1,0 +1,524 @@
+.reel {
+  height: 720svh;
+}
+:root[data-mode='stills'] .reel {
+  height: 500svh;
+}
+.film {
+  --rail: clamp(76px, 11svh, 116px);
+  --dark: 0;
+  position: sticky;
+  top: 0;
+  isolation: isolate;
+  height: 100svh;
+  overflow: hidden;
+}
+main {isolation:isolate}
+.world {
+  position:fixed;
+  inset:0;
+  height:100svh;
+  z-index:-1;
+  pointer-events:none;
+}
+main::before {
+  content:"";
+  position:fixed;
+  inset:0;
+  background: radial-gradient(ellipse 62% 90% at 76% 47%, #d9d7d1, transparent 77%), var(--paper);
+  z-index:-4;
+}
+.graphics,
+.poster,
+.graphics::after,
+.film::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.graphics {
+  z-index: -2;
+}
+.poster {
+  background: var(--still) center center / 100% 100% no-repeat;
+}
+.rendered .poster {
+  display: none;
+}
+.graphics::after {
+  content: '';
+  opacity: var(--dark);
+  background:
+    linear-gradient(90deg, rgba(9, 10, 9, 0.76), transparent 49%),
+    linear-gradient(0deg, rgba(8, 9, 8, 0.92), transparent 26%, transparent 78%, rgba(8, 9, 8, 0.83));
+}
+.film::after {
+  content: '';
+  z-index: -1;
+  background: url(/grain.png) repeat;
+  opacity: 0.023;
+  mix-blend-mode: multiply;
+}
+.intro,
+.scene-copy {
+  position: absolute;
+  top: var(--header);
+  bottom: var(--rail);
+  left: var(--gutter);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.intro h1,
+.scene-copy h2 {
+  font: 400 min(12vw, 18.2svh)/0.99 var(--display);
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  margin-left: -0.023em;
+}
+.intro h1 {
+  margin-bottom: clamp(22px, 3.7svh, 42px);
+}
+.profession {
+  display: flex;
+  align-items: center;
+  gap: 0.48em;
+  font-weight: 630;
+  letter-spacing: -0.035em;
+  font-size: clamp(16px, 1.35vw, 27px);
+  line-height: 1.3;
+}
+.profession i {
+  border-radius: 50%;
+  background: var(--red);
+  width: 0.29em;
+  height: 0.29em;
+}
+.intro-summary {
+  margin: 1.35svh 0 0;
+  max-width: 25em;
+  color: #52514e;
+  letter-spacing: -0.014em;
+  font-size: clamp(15px, 1.18vw, 23px);
+  line-height: 1.54;
+}
+.start {
+  border-radius: 40px;
+  background: var(--ink);
+  color: white;
+  font-size: clamp(14px, 1.1vw, 21px);
+  font-weight: 530;
+  letter-spacing: -0.018em;
+  margin-top: clamp(22px, 3.9svh, 52px);
+  height: clamp(50px, 6.55svh, 72px);
+  padding: 0 1.6em 0 1.8em;
+  gap: 1.8em;
+  transition: background 0.2s;
+}
+.start .arrow {
+  width: 1.26em;
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.start:hover {
+  background: #32312e;
+}
+.start:hover .arrow {
+  transform: translateY(4px);
+  color: var(--red);
+}
+.chapters {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: 0;
+  height: var(--rail);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--rule);
+}
+.demo-label,
+.film-links,
+.film-links a {
+  display: flex;
+  align-items: center;
+}
+.demo-label {
+  gap: 14px;
+}
+.codeicon {
+  width: clamp(30px, 2.5vw, 44px);
+}
+.film-links {
+  gap: clamp(30px, 5.5vw, 130px);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 100%;
+}
+.film-links a {
+  gap: 9px;
+  position: relative;
+  height: 100%;
+  font-size: clamp(14px, 1.02vw, 19px);
+  letter-spacing: -0.016em;
+  font-weight: 540;
+}
+.film-links a small {
+  font: 500 0.78em var(--mono);
+  opacity: 0.6;
+}
+.film-links a::before {
+  position: absolute;
+  content: '';
+  top: -2px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--red);
+  transform: scaleX(0);
+  transition: transform 0.3s;
+}
+.film-links a[aria-current]::before,
+.film-links a:hover::before {
+  transform: scaleX(1);
+}
+.film-links a[aria-current] small {
+  opacity: 1;
+  color: #dc321a;
+}
+.skip {
+  font-size: clamp(13px, 1.01vw, 19px);
+  font-weight: 510;
+  letter-spacing: -0.015em;
+  gap: 10px;
+}
+.arrow.se {
+  transform: rotate(-45deg);
+  width: 1.2em;
+}
+.scene-copy {
+  opacity: 0;
+  pointer-events: none;
+  max-width: 26vw;
+}
+.scene-copy .label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.label::before {
+  content: '';
+  width: 26px;
+  height: 3px;
+  background: var(--red);
+}
+.scene-copy h2 {
+  font-size: clamp(50px, 6.6vw, 138px);
+  line-height: 1.04;
+}
+.scene-copy p {
+  margin-top: 20px;
+  max-width: 17em;
+  font-size: clamp(15px, 1.3vw, 24px);
+  letter-spacing: -0.02em;
+}
+.scene-copy ol {
+  list-style: none;
+  font: 500 13px var(--mono);
+  margin-top: 22px;
+}
+.scene-copy li {
+  padding: 6px 0;
+  opacity: 0.56;
+}
+.scene-copy li::before {
+  content: '';
+  display: inline-block;
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  border: 1px solid;
+  margin-right: 12px;
+}
+.scene-copy li.done {
+  opacity: 1;
+}
+.scene-copy li.done::before {
+  background: var(--red);
+  border-color: var(--red);
+}
+.night {
+  color: white;
+  --rule: #ffffff55;
+}
+.night .film-links a[aria-current] small {
+  color: #ff8878;
+}
+.film:is([data-frame='scan'], [data-frame='report']) .scene-copy {
+  background: var(--paper);
+  top: auto;
+  bottom: calc(var(--rail) + 4svh);
+  padding: 22px;
+  max-width: 350px;
+}
+.film:is([data-frame='scan'], [data-frame='report']) h2 {
+  font-size: clamp(42px, 4.5vw, 80px);
+}
+.film:is([data-frame='scan'], [data-frame='report']) .label {
+  margin-bottom: 10px;
+}
+.film:is([data-frame='scan'], [data-frame='report']) p {
+  font-size: 15px;
+  margin-top: 10px;
+}
+@media (max-width: 1100px) {
+  .film-links {
+    gap: 4vw;
+  }
+  .demo-label span {
+    display: none;
+  }
+  .intro-summary {
+    max-width: 37vw;
+  }
+  .profession {
+    font-size: 1.65vw;
+  }
+}
+@media (max-aspect-ratio: 10/11), (max-width: 700px) and (orientation: portrait) {
+  .reel {
+    height: 560svh;
+  }
+  .film {
+    --rail: 74px;
+  }
+  main::before{
+    background: radial-gradient(ellipse 90% 55% at 60% 72%, #d8d5cd, transparent 78%), var(--paper);
+  }
+  .intro {
+    top: calc(var(--header) + 2svh);
+    right: var(--gutter);
+    bottom: auto;
+  }
+  .intro h1 {
+    font-size: min(19.5vw, 10.5svh);
+    line-height: 1.01;
+    margin-bottom: 2svh;
+  }
+  .profession {
+    font-size: clamp(13px, 3.8vw, 20px);
+    gap: 0.4em;
+  }
+  .intro-summary {
+    font-size: clamp(13px, 3.65vw, 18px);
+    max-width: 24em;
+    margin-top: 1svh;
+    line-height: 1.44;
+  }
+  .start {
+    font-size: 14px;
+    min-height: 43px;
+    height: 5.5svh;
+    max-height: 54px;
+    margin-top: 2.2svh;
+    padding: 0 1.35em;
+    gap: 1.3em;
+  }
+  .demo-label,
+  .skip {
+    position: absolute;
+    bottom: calc(100% + 5px);
+    font-size: 10px;
+  }
+  .demo-label {
+    gap: 7px;
+    letter-spacing: 0.025em;
+    min-height: 35px;
+  }
+  .demo-label span {
+    display: block;
+  }
+  .codeicon {
+    width: 22px;
+  }
+  .skip {
+    right: 0;
+    font-size: 12px;
+    min-height: 35px;
+    gap: 6px;
+  }
+  .film-links {
+    position: static;
+    transform: none;
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .film-links a {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .scene-copy,
+  .film:is([data-frame='scan'], [data-frame='report']) .scene-copy {
+    top: calc(var(--header) + 12px);
+    left: var(--gutter);
+    bottom: auto;
+    padding: 0;
+    max-width: 88vw;
+    background: transparent;
+  }
+  .scene-copy h2,
+  .film:is([data-frame='scan'], [data-frame='report']) h2 {
+    font-size: min(12vw, 7svh);
+  }
+  .scene-copy .label {
+    margin-bottom: 10px;
+  }
+  .scene-copy p,
+  .film:is([data-frame='scan'], [data-frame='report']) p {
+    margin-top: 10px;
+    font-size: 14px;
+    max-width: 23em;
+  }
+  .scene-copy ol {
+    margin-top: 12px;
+    font-size: 11px;
+    display: flex;
+    gap: 10px;
+  }
+  .scene-copy li::before {
+    width: 6px;
+    height: 6px;
+    margin-right: 5px;
+  }
+  .graphics::after {
+    background: linear-gradient(0deg, #080908ee, transparent 30%, transparent 48%, #080908dd 80%);
+  }
+}
+@media (max-height: 795px) and (orientation: portrait) {
+  :root {
+    --header: 56px;
+  }
+  .film {
+    --rail: 56px;
+  }
+  .intro {
+    top: calc(var(--header) + 0.7svh);
+  }
+  .intro h1 {
+    font-size: min(18vw, 10svh);
+  }
+  .intro-summary {
+    font-size: 13px;
+  }
+  .start {
+    margin-top: 1.4svh;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  .film {
+    --rail: 48px;
+  }
+  .intro h1 {
+    font-size: 15.5svh;
+    margin-bottom: 3svh;
+  }
+  .intro-summary {
+    font-size: 12px;
+  }
+  .profession {
+    font-size: 12px;
+  }
+  .start {
+    font-size: 12px;
+    margin-top: 3svh;
+    min-height: 36px;
+    height: 36px;
+  }
+  .film-links a,
+  .skip {
+    font-size: 12px;
+  }
+  .scene-copy h2 {
+    font-size: 40px;
+  }
+  .scene-copy p {
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  .scene-copy ol,
+  .scene-copy .label {
+    font-size: 10px;
+    margin: 6px 0;
+  }
+}
+/* Protect both navigation rails when the printing fills the viewport. */
+.graphics::before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    linear-gradient(
+      to bottom,
+      var(--paper) 0%,
+      rgba(245, 243, 236, 0.95) calc(var(--header) * 0.7),
+      transparent calc(var(--header) * 1.39)
+    ),
+    linear-gradient(
+      to top,
+      var(--paper) 0%,
+      rgba(245, 243, 236, 0.95) calc(var(--rail) * 0.96),
+      transparent calc(var(--rail) * 1.65)
+    );
+  opacity: var(--scrim, 0);
+}
+@media (max-aspect-ratio: 10/11), (max-width: 700px) and (orientation: portrait) {
+  .graphics::before {
+    background:
+      linear-gradient(to bottom, var(--paper) 0%, rgba(245, 243, 236, 0.97) 22%, transparent 34%),
+      linear-gradient(to top, var(--paper) 0%, rgba(245, 243, 236, 0.92) 13%, transparent 24%);
+  }
+  .film:is([data-frame='scan'], [data-frame='report']) .scene-copy {
+    right: var(--gutter);
+  }
+}
+@media (max-height: 795px) and (orientation: portrait) {
+  .intro h1 br {
+    display: none;
+  }
+  .intro h1 {
+    word-spacing: 0.06em;
+    font-size: 16.2vw;
+  }
+  .intro h1::first-line {
+    letter-spacing: -0.028em;
+  }
+}
+@media (max-width: 350px) and (orientation: portrait) {
+  .profession {
+    font-size: 3.85vw;
+  }
+  .intro-summary {
+    font-size: 3.7vw;
+  }
+  .film-links a {
+    font-size: 12px;
+  }
+}
+@media (min-width: 550px) and (max-aspect-ratio: 10/11) {
+  .intro h1 br {
+    display: none;
+  }
+  .intro h1 {
+    font-size: 15.65vw;
+    word-spacing: 0.06em;
+  }
+  .intro-summary {
+    max-width: 31em;
+  }
+}

@@ -1,0 +1,63 @@
+.film[data-frame='intro'] {
+  --still: url(/stills/desktop-intro.webp);
+}
+.film[data-frame='scan'] {
+  --still: url(/stills/desktop-scan.webp);
+}
+.film[data-frame='stock'] {
+  --still: url(/stills/desktop-stock.webp);
+}
+.film[data-frame='trace'] {
+  --still: url(/stills/desktop-trace.webp);
+}
+.film[data-frame='report'] {
+  --still: url(/stills/desktop-report.webp);
+}
+.poster {
+  background-size: cover;
+}
+.film[data-frame='intro'] .poster {
+  background-size: auto min(100svh, 74vw);
+  background-position: 72.4% center;
+}
+@media (min-aspect-ratio: 21/10) {
+  .film[data-frame='intro'] .poster {
+    background-size: auto 100%;
+  }
+}
+@media (max-aspect-ratio: 10/11), (max-width: 700px) and (orientation: portrait) {
+  .film[data-frame='intro'] {
+    --still: url(/stills/mobile-intro.webp);
+  }
+  .film[data-frame='scan'] {
+    --still: url(/stills/mobile-scan.webp);
+  }
+  .film[data-frame='stock'] {
+    --still: url(/stills/mobile-stock.webp);
+  }
+  .film[data-frame='trace'] {
+    --still: url(/stills/mobile-trace.webp);
+  }
+  .film[data-frame='report'] {
+    --still: url(/stills/mobile-report.webp);
+  }
+  .film[data-frame='intro'] .poster {
+    background-size: auto 100%;
+    background-position: 58.5% center;
+  }
+  .film[data-frame='scan'] .poster,
+  .film[data-frame='report'] .poster {
+    background-size: auto 100%;
+  }
+  .film[data-frame='stock'] .poster,
+  .film[data-frame='trace'] .poster {
+    background-color: #141414;
+    background-size: auto 100%;
+  }
+}
+@media (max-height: 795px) and (orientation: portrait) {
+  .film[data-frame='intro'] .poster {
+    background-size: auto 96%;
+    background-position: 58.5% top;
+  }
+}
