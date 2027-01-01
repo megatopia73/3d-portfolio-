@@ -130,12 +130,36 @@ function Header({ motion, toggle }: { motion: boolean; toggle: () => void }) {
     </header>
   )
 }
-function Intro() {
+function Intro({ live, playhead }: { live: boolean; playhead: Playhead }) {
+  const [playing, setPlaying] = useState(playhead.opening < 1)
+  const intro = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    let previous = playhead.opening < 1
+    setPlaying(previous)
+    playhead.presentOpening = (value) => {
+      const running = value < 1
+      if (previous !== running) {
+        previous = running
+        setPlaying(running)
+      }
+      intro.current?.style.setProperty('--played', String(value))
+      intro.current?.parentElement?.style.setProperty('--closeup', String(1 - ease(0.44, 0.74, value)))
+    }
+    playhead.presentOpening(live ? playhead.opening : 1)
+    return () => {
+      playhead.presentOpening = undefined
+    }
+  }, [live, playhead])
   return (
-    <div className="intro">
+    <div className="intro" ref={intro}>
       <h1>
-        Rohit <br />
-        Sharma
+        <span className="name-line">
+          <span>Rohit</span>
+        </span>{' '}
+        <br />
+        <span className="name-line">
+          <span>Sharma</span>
+        </span>
       </h1>
       <p className="profession">
         Software Engineer <i /> Full Stack .NET Developer
@@ -143,9 +167,61 @@ function Intro() {
       <p className="intro-summary">
         I build web applications, APIs and data systems for retail, warehouses and reporting.
       </p>
-      <a className="start" href="#scan">
-        Follow the scan <Arrow />
-      </a>
+      <div className="intro-actions">
+        <a className="start" href="#scan">
+          Follow the scan <Arrow />
+        </a>
+        {live && (
+          <button
+            className="opening-control"
+            type="button"
+            onClick={() => {
+              if (playing) playhead.skip = true
+              else {
+                // The control stays visible for the first part of the scroll.
+                // Let the camera ease back to the hero as the rollers reverse.
+                window.scrollTo({ top: 0, behavior: 'instant' })
+                playhead.target = 0
+                playhead.replay = true
+              }
+            }}
+          >
+            <svg
+              viewBox="0 0 28 28"
+              width="24"
+              height="24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              aria-hidden="true"
+            >
+              {playing ? (
+                <>
+                  <circle cx="14" cy="14" r="11.8" opacity=".23" />
+                  <circle
+                    className="opening-progress"
+                    cx="14"
+                    cy="14"
+                    r="11.8"
+                    pathLength="1"
+                    stroke="var(--red)"
+                    transform="rotate(-90 14 14)"
+                  />
+                  <path d="m10.5 10 6 4-6 4z" fill="currentColor" stroke="none" />
+                  <path d="M17 10v8" />
+                </>
+              ) : (
+                <path
+                  d="M5.5 12a9 9 0 1 1 1 7.4M5.5 5.8V12H12"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+            </svg>
+            {playing ? 'Skip intro' : 'Replay intro'}
+          </button>
+        )}
+      </div>
     </div>
   )
 }
@@ -209,8 +285,15 @@ export default function App() {
   const [traceStep, setTraceStep] = useState(0)
   const reel = useRef<HTMLElement>(null)
   const stage = useRef<HTMLDivElement>(null)
-  const playhead = useRef<Playhead>({ target: 0, current: 0, active: true }).current
   const live = gpu && motion
+  const playhead = useRef<Playhead>({
+    target: 0,
+    current: 0,
+    active: true,
+    opening: live && scrollY < 2 && (!location.hash || location.hash === '#home') ? 0 : 1,
+    replay: false,
+    skip: false,
+  }).current
   const [controls] = useState(galleryControls)
   const initialized = useRef(false)
 
@@ -230,6 +313,10 @@ export default function App() {
     setReady(false)
   }
   useLayoutEffect(() => {
+    if (!live) {
+      playhead.opening = 1
+      playhead.replay = playhead.skip = false
+    }
     const page = document.documentElement,
       el = reel.current!,
       film = stage.current!
@@ -425,10 +512,16 @@ export default function App() {
         </div>
         <section ref={reel} className="reel" aria-label="Behind the scan">
           <div className="film" ref={stage}>
-            <div className={'graphics' + (ready && live ? ' rendered' : '')} aria-hidden="true">
+            <div
+              className={
+                'graphics' +
+                (ready && live ? ' rendered' : live && playhead.opening < 1 ? ' priming' : '')
+              }
+              aria-hidden="true"
+            >
               <div className="poster" />
             </div>
-            <Intro />
+            <Intro live={live} playhead={playhead} />
             <div className="scene-copy" aria-hidden={intro}>
               <div className="label">
                 0{active + 1} / {scene.name}

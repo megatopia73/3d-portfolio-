@@ -216,6 +216,7 @@ export function createStudio(gl: T.WebGLRenderer, controls: Controls) {
     warmup.delete(key === 'work' ? work[job] : dark ? about : contact)
   }
   return {
+    prepared: () => warmed,
     warm() {
       // A compile alone leaves the bitmap uploads and shadow pass until first
       // sight. Draw one model per frame just before the film clears the buffer.

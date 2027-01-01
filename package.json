@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "npm run build && node scripts/check.mjs",
     "stills": "node scripts/stills.mjs",
+    "hero": "node scripts/hero.mjs",
     "exhibits": "node scripts/exhibits.mjs",
     "layout": "node scripts/layout.mjs",
     "journey": "node scripts/journey.mjs"

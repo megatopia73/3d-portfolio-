@@ -17,13 +17,13 @@
   background-size: cover;
 }
 .film[data-frame='intro'] .poster {
-  background-size: auto min(100svh, 74vw);
-  background-position: 72.4% center;
+  background-size: auto min(100svh, 77.32vw);
+  background-position: 72.4% 47.4%;
 }
-@media (min-aspect-ratio: 21/10) {
-  .film[data-frame='intro'] .poster {
-    background-size: auto 100%;
-  }
+.film[data-frame='intro'] .priming .poster {
+  background-image: url(/stills/desktop-opening.webp);
+  background-size: auto min(100svh, 70.41vw);
+  background-position: 73.9% 50.2%;
 }
 @media (max-aspect-ratio: 10/11), (max-width: 700px) and (orientation: portrait) {
   .film[data-frame='intro'] {
@@ -42,8 +42,13 @@
     --still: url(/stills/mobile-report.webp);
   }
   .film[data-frame='intro'] .poster {
-    background-size: auto 100%;
-    background-position: 58.5% center;
+    background-size: auto min(100svh, 235.29vw);
+    background-position: 58.5% 62.5%;
+  }
+  .film[data-frame='intro'] .priming .poster {
+    background-image: url(/stills/mobile-opening.webp);
+    background-size: auto min(100svh, 210.14vw);
+    background-position: 54.2% 65.9%;
   }
   .film[data-frame='scan'] .poster,
   .film[data-frame='report'] .poster {
@@ -55,9 +60,14 @@
     background-size: auto 100%;
   }
 }
-@media (max-height: 795px) and (orientation: portrait) {
-  .film[data-frame='intro'] .poster {
-    background-size: auto 96%;
-    background-position: 58.5% top;
+@media (max-height: 700px) and (orientation: portrait),
+  (min-height: 796px) and (max-width: 549px) and (aspect-ratio < 1/2) {
+  .film[data-frame='intro'] .graphics:not(.priming) .poster {
+    background-size: auto min(93.02svh, 235.29vw);
+  }
+}
+@media (min-height: 796px) and (max-width: 549px) and (aspect-ratio < 1/2) {
+  .film[data-frame='intro'] .graphics:not(.priming) .poster {
+    transform: translateY(3.4svh);
   }
 }

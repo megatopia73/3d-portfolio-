@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { bars, drawReport } from './warehouse'
 import { ease } from './story'
+import { createSpindle } from './spindle'
 
 const ink = '#171716'
 // A millimetre-style layout in paper coordinates. The origin lies in the barcode.
@@ -89,13 +90,17 @@ const vertex = `
   varying vec3 vP,vN,vV;
   varying vec2 vUv;
   uniform float flex;
+  uniform float bow;
   void main(){
     vec3 pos=position;
+    float span=clamp((pos.z+4.4)/7.88,0.,1.);
+    float arch=sin(span*3.14159);
+    pos.y+=bow*arch*arch;
     pos.y+=flex*smoothstep(5.56,7.36,pos.z)*sin(pos.x*.4+pos.z*.7);
     vP=pos;
     vUv=uv;
     vec4 view=modelViewMatrix*vec4(pos,1.);
-    vN=normalMatrix*normal;
+    vN=normalMatrix*(normal-vec3(0.,0.,bow*.399*sin(6.28318*span)));
     vV=-view.xyz;
     gl_Position=projectionMatrix*view;
   }
@@ -109,6 +114,7 @@ const grain = `
   varying vec3 vP,vN,vV;
   varying vec2 vUv;
   uniform float beam;
+  uniform float keyLight;
 `
 // The fasteners, trim rings, spindle and barrel all share a cylinder.
 // The extra instance data preserves the local radius for circular brushing.
@@ -164,6 +170,10 @@ const metalFragment =
     float ao=exp(-abs(abs(vP.y+(top<0.?-7.94:-1.125))-5.)*1.5);
     if(radius>1.89 && abs(vP.y)<9.)v*=1.-.18*ao;
     vec3 color=vec3(v*.985,v*.99,v)+vec3(.014,.012,.007);
+    // A light sweeps the steel as the print head powers up.
+    float band=R.x*.78+R.y*.39+vP.y*.027;
+    float line=abs(band-mix(-2.,2.,keyLight));
+    color+=vec3(1.,.95,.87)*(.37*exp(-line*5.)+.31*exp(-line*39.));
     if(tone<.35)color+=.05*pow(abs(t),3.);
     float red=pow(max(0.,R.y*top),3.)*.15*beam;
     color+=vec3(red,red*.04,.0)*side;
@@ -177,7 +187,14 @@ const paperFragment =
   uniform sampler2D ink;
   uniform float advance;
   uniform float scanner;
+  uniform float ignition;
+  uniform float tip;
   void main(){
+    // Measure feed in the unwrapped paper coordinates, keeping ink and the
+    // serrated edge together even around the bend on the lower drum.
+    float s=(.5-vUv.y)*20.;
+    float teeth=abs(fract(vUv.x*90.)-.5)*.12;
+    if(s>tip+teeth)discard;
     vec3 n=normalize(vN)*(gl_FrontFacing?1.:-1.);
     float fleck=pnoise2(gl_FragCoord.xy)-.5;
     float pulp=pnoise2(floor(vUv*vec2(970.,1890.)))-.5;
@@ -193,9 +210,11 @@ const paperFragment =
     vec3 pigment=texture2D(ink,vUv+vec2(micro*.0007,advance*.05)).rgb;
     if(!gl_FrontFacing)pigment=vec3(.925)+.06*pigment;
     vec3 dye=mix(vec3(.022+micro*2.),vec3(tone,tone*.998,tone*.981),pigment);
+    dye+=vec3(.105,.096,.08)*exp(-abs(vP.x+.72*vP.z-mix(-18.,18.,keyLight))*.9);
     float d=abs(vP.z-scanner);
     float spill=.35*exp(-d*3.4)+.63*exp(-d*13.);
-    dye=mix(dye,vec3(1.,.04,.008),spill*beam);
+    float lit=1.-smoothstep(ignition-.04,ignition+.08,.5+vP.x/13.8);
+    dye=mix(dye,vec3(1.,.04,.008),spill*beam*lit);
     gl_FragColor=vec4(dye,1.);
   }
 `
@@ -203,6 +222,7 @@ const paperFragment =
 const laserFragment =
   grain +
   `
+  uniform float ignition;
   void main(){
     float d=abs(vUv.y-.5);
     float x=abs(vUv.x-.5)*2.;
@@ -213,7 +233,11 @@ const laserFragment =
     float edge=exp(-d*12.)*.24+exp(-d*52.)*.58+exp(-d*110.)*.55;
     float bloom=exp(-abs(x-.725)*90.-d*28.);
     vec3 color=vec3(1.,.028,.002)+hot*vec3(0.,.64,.47)+bloom*vec3(0.,.43,.24);
-    gl_FragColor=vec4(color,beam*falloff*min(1.,core+edge+bloom));
+    float head=abs(vUv.x-ignition);
+    float spark=exp(-head*35.-d*9.);
+    color+=vec3(.5,.94,.75)*spark;
+    float lit=1.-smoothstep(ignition-.04,ignition+.08,vUv.x);
+    gl_FragColor=vec4(color,beam*lit*falloff*min(1.,core+edge+bloom+spark));
   }
 `
 
@@ -270,12 +294,18 @@ export function createReceipt() {
   const group = new T.Group()
   const beam = { value: 1 },
     phase = { value: 0 },
+    keyLight = { value: 1 },
+    ignition = { value: 1 },
     flex = { value: 0 }
   const textures = [print(false), print(true)]
   const uniforms = {
     beam,
+    ignition,
     phase,
     flex,
+    keyLight,
+    bow: { value: 0 },
+    tip: { value: 9.32 },
     ink: { value: textures[0] },
     advance: { value: 0 },
     scanner: { value: 0 },
@@ -295,17 +325,19 @@ export function createReceipt() {
     new T.ShaderMaterial({
       vertexShader: vertex,
       fragmentShader: laserFragment,
-      uniforms: { beam, flex },
+      uniforms: { beam, flex, ignition, bow: { value: 0 } },
       transparent: true,
       depthWrite: false,
     }),
   )
   laser.rotation.x = -Math.PI / 2
-  laser.position.y = 0.018
   laser.renderOrder = 4
   group.add(laser)
   function roller(z: number, r: number, start: number, end: number) {
     const g = new T.Group()
+    const cap = createSpindle(r, z < 0)
+    cap.position.x = start
+    g.add(cap)
     g.position.set(0, -r - 0.043, z)
     group.add(g)
     const batches = new Map<number, { matrix: T.Matrix4; finish: number[] }[]>()
@@ -352,7 +384,7 @@ export function createReceipt() {
     const steel = new T.ShaderMaterial({
       vertexShader: metalVertex,
       fragmentShader: metalFragment,
-      uniforms: { beam, phase, top: { value: z < 0 ? -1 : 1 } },
+      uniforms: { beam, phase, keyLight, top: { value: z < 0 ? -1 : 1 } },
     })
     for (const [segments, parts] of batches) {
       const shape = new T.CylinderGeometry(1, 1, 1, segments)
@@ -386,18 +418,29 @@ export function createReceipt() {
   shadow.rotation.x = -Math.PI / 2
   shadow.position.set(1.6, -5.3, 2.0)
   group.add(shadow)
-  function update(p: number, time: number, x: number, y: number) {
-    const travel = 1 - ease(0, 0.85, time)
-    uniforms.advance.value = travel * 1.25 + ease(0.963, 1, p) * -1.6
+  function update(p: number, time: number, x: number, y: number, opening: number) {
+    const feed = ease(0.115, 0.729, opening)
+    const tension = Math.sin(feed * Math.PI)
+    const advance = -13.65 * (1 - feed)
+    uniforms.advance.value = advance + ease(0.963, 1, p) * -1.6
+    uniforms.tip.value = 9.32 + advance
+    uniforms.bow.value = tension * 0.23
+    laser.position.y = 0.018 + uniforms.bow.value
+    keyLight.value = ease(0.025, 0.66, opening)
+    ignition.value = 1.2 * ease(0.52, 0.76, opening)
     uniforms.ink.value = textures[p > 0.55 ? 1 : 0]
-    const idle = ease(1, 2.4, time) * (1 - ease(0, 0.061, p))
-    const sweep = idle * Math.sin(time * 1.55) * 0.62
-    phase.value = x * 0.44 + y * 0.41 + travel * 3 + sweep * 0.64
-    flex.value = (Math.sin(time * 6) * travel * 0.42 + 0.21 * y) * (1 - ease(0.01, 0.09, p))
-    front.rotation.x = back.rotation.x = uniforms.advance.value * 0.49
-    beam.value = 1 - ease(0.131, 0.169, p)
+    const idle = ease(0.84, 1, opening) * (1 - ease(0, 0.061, p))
+    const sweep = idle * (Math.sin(time * 1.55) * 0.4 - 0.56 * y)
+    phase.value = (x * 0.82 + y * 0.66) * ease(0.35, 1, opening) + tension * 3 + sweep * 0.64
+    const flutter =
+      Math.sin(31 * (opening - 0.6)) * ease(0.56, 0.72, opening) * (1 - ease(0.72, 1, opening))
+    flex.value = (flutter * 0.45 + 0.25 * y * idle) * (1 - ease(0.01, 0.09, p))
+    front.rotation.x = uniforms.advance.value / 1.98
+    back.rotation.x = uniforms.advance.value / 2.15
+    beam.value = ease(0.51, 0.6, opening) * (1 - ease(0.131, 0.169, p))
     laser.position.z = uniforms.scanner.value =
       -0.07 +
+      (-1.18 + 2.14 * ease(0.52, 0.8, opening) - 0.96 * ease(0.8, 0.98, opening)) +
       0.05 * Math.sin(time * 1.22) +
       sweep +
       ease(0.016, 0.075, p) * -1.01 +

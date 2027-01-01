@@ -37,5 +37,9 @@ export interface Playhead {
   current: number
   target: number
   active: boolean
+  opening: number
+  replay: boolean
+  skip: boolean
+  presentOpening?: (progress: number) => void
   refresh?: () => void
 }

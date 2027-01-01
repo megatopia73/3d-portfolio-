@@ -23,6 +23,9 @@ main {
   z-index: -1;
   pointer-events: none;
 }
+main:not(.using-stage) .world {
+  visibility: hidden;
+}
 main::before {
   content: '';
   position: fixed;
@@ -512,7 +515,8 @@ main::before {
     font-size: 12px;
   }
 }
-@media (min-width: 550px) and (max-aspect-ratio: 10/11) {
+@media (min-width: 550px) and (max-aspect-ratio: 10/11),
+  (min-aspect-ratio: 1/2) and (max-width: 700px) and (orientation: portrait) {
   .intro h1 br {
     display: none;
   }
@@ -522,5 +526,118 @@ main::before {
   }
   .intro-summary {
     max-width: 31em;
+  }
+}
+
+/* Reveal the name in two passes as the rolls come up to speed. */
+.name-line {
+  display: inline-block;
+  vertical-align: top;
+  clip-path: inset(-0.04em -0.04em -0.02em -0.04em);
+}
+.name-line > span {
+  display: block;
+}
+.intro-actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 1.8vw, 34px);
+  margin-top: clamp(22px, 3.9svh, 52px);
+}
+.intro-actions .start {
+  margin-top: 0;
+}
+.opening-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.48em;
+  min-height: 44px;
+  color: #3c3c38;
+  letter-spacing: -0.02em;
+  font-size: clamp(13px, 1vw, 18px);
+  font-weight: 520;
+  white-space: nowrap;
+  transition: color 0.24s;
+}
+.opening-progress {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--played, 0));
+}
+.opening-control:hover {
+  color: #c42e18;
+}
+.opening-control svg {
+  width: 1.57em;
+  height: 1.57em;
+}
+@media (max-aspect-ratio: 10/11), (max-width: 700px) and (orientation: portrait) {
+  .intro-actions {
+    margin-top: 2.2svh;
+  }
+}
+@media (max-height: 795px) and (orientation: portrait),
+  (max-height: 570px) and (orientation: landscape) {
+  .intro-actions {
+    margin-top: 1.4svh;
+  }
+}
+@media (max-width: 370px), (max-height: 570px) and (orientation: landscape) {
+  .intro-actions {
+    gap: 12px;
+  }
+  .opening-control {
+    font-size: 12px;
+    gap: 0.32em;
+  }
+}
+@keyframes set-name {
+  0% {
+    transform: translateY(103%) rotate(2.5deg);
+  }
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+}
+@keyframes set-caption {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-mode='film'] .name-line > span {
+    animation: set-name 0.91s cubic-bezier(0.2, 0.82, 0.18, 1) backwards;
+  }
+  html[data-mode='film'] .name-line:last-child > span {
+    animation-delay: 0.09s;
+  }
+  html[data-mode='film'] .intro :is(.profession, .intro-summary, .intro-actions) {
+    animation: set-caption 0.6s 0.23s cubic-bezier(0.2, 0.76, 0.27, 1) backwards;
+  }
+  html[data-mode='film'] .intro .intro-summary {
+    animation-delay: 0.29s;
+  }
+  html[data-mode='film'] .intro .intro-actions {
+    animation-delay: 0.36s;
+  }
+}
+/* Keep the two navigation rails readable during the close-up. */
+.film[data-frame='intro'] .graphics::before {
+  opacity: max(var(--scrim, 0), var(--closeup, 0));
+}
+@media (max-aspect-ratio: 10/11), (max-width: 700px) and (orientation: portrait) {
+  .film[data-frame='intro'] .intro::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(-1 * var(--gutter)) -6svh;
+    z-index: -1;
+    background: linear-gradient(var(--paper) 0% 70%, transparent 100%);
+    opacity: var(--closeup, 0);
+    pointer-events: none;
   }
 }

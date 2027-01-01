@@ -27,8 +27,12 @@ try {
     })
     await page.goto('http://127.0.0.1:5173/')
     await page.waitForSelector('.using-stage canvas')
-    await page.waitForTimeout(1350)
+    await page.getByRole('button', { name: 'Replay intro' }).waitFor()
     for (const key of ['intro', 'scan', 'stock', 'trace', 'report']) {
+      if (key === 'intro') {
+        await page.setViewportSize({ width: name === 'desktop' ? 2400 : 780, height })
+        await page.waitForTimeout(350)
+      }
       if (key !== 'intro') {
         await page.evaluate((key) => (location.hash = key), key)
         await page.waitForSelector('[data-frame=' + key + ']')
@@ -42,6 +46,7 @@ try {
       const file = name + '-' + key + '.webp'
       await writeFile(new URL(file, output), buf)
       console.log(file, Math.round(buf.length / 1024) + ' KiB')
+      if (key === 'intro') await page.setViewportSize({ width, height })
     }
     await page.close()
   }
